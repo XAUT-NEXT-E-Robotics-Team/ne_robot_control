@@ -37,6 +37,10 @@ void StartIMUTask(void const *argument);
 void StartDaemonTask(void const *argument);
 void StartRoBotTask(void const *argument);
 void StartMotorTask(void const *argument);
+float RoBot_dt;
+float RoBot_start;
+float Motor_t1 , Motor_t2 ;
+
 /**
  * @brief 创建相关任务
  * @
@@ -48,9 +52,9 @@ void RobotOSTaskCreate(void)
     IMUTaskHandle = osThreadCreate(osThread(IMU), NULL);
     osThreadDef(deamon, StartDaemonTask, osPriorityBelowNormal, 0, 128);
     daemonTaskHandle = osThreadCreate(osThread(deamon), NULL);
-    osThreadDef(Robot,StartRoBotTask,osPriorityHigh,0,1024);
+    osThreadDef(Robot,StartRoBotTask,osPriorityNormal,0,1024);
     RobotTaskHandle = osThreadCreate(osThread(Robot),NULL);
-    osThreadDef(motortask,StartMotorTask,osPriorityNormal,0,256);
+    osThreadDef(motortask,StartMotorTask,osPriorityHigh,0,256);
     motorTaskHandle = osThreadCreate(osThread(motortask),NULL);
 }
 
@@ -91,17 +95,16 @@ __attribute__((noreturn)) void StartDaemonTask(void const *argument)
 
 __attribute__((noreturn)) void StartRoBotTask(void const *argument)
 {
-  float RoBot_dt;
-  float RoBot_start;
+
 LOGINFO("[freeRTOS] RoBot Task Start");
 for(;;){
-        //500Hz
+        //200Hz
         RoBot_start = DWT_GetTimeline_ms();
         RobotTask() ;
         RoBot_dt = DWT_GetTimeline_ms() - RoBot_start;
         if(RoBot_dt>2)
          LOGERROR("[freeRTOS] chassis Task is being DELAY! dt = [%f]",&RoBot_dt);
-         osDelay(2);
+         osDelay(5);
     }
 }
 
@@ -109,19 +112,25 @@ __attribute__((noreturn)) void StartMotorTask(void const *argument)
 {
      float motor_dt;
      float motor_start;
+	   static uint8_t flag = 0;
     LOGINFO("[freeRTOS] MOTOR Task Start");
     for (;;)
     {   //1000HZ
         motor_start = DWT_GetTimeline_ms();
+			  flag++;
+			  if(flag == 1){
+			  Motor_t1 = motor_start ;}
+				if(flag == 2){
+				Motor_t2 = motor_start ;}
         MotorControlTask();
         motor_dt = DWT_GetTimeline_ms() - motor_start;
         if (motor_dt > 2)
             LOGERROR("[freeRTOS] MOTOR Task is being DELAY! dt = [%f]", &motor_dt);
-        osDelay(1);
+        osDelay(2);
     }  
 } 
 
-
+      
 #endif
 
 

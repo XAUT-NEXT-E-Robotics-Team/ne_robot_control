@@ -81,7 +81,7 @@
           </BeforeMake>
           <AfterMake>
             <RunUserProg1>0</RunUserProg1>
-            <RunUserProg2>0</RunUserProg2>
+            <RunUserProg2>1</RunUserProg2>
             <UserProg1Name></UserProg1Name>
             <UserProg2Name></UserProg2Name>
             <UserProg1Dos16Mode>0</UserProg1Dos16Mode>
@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F407xx,ARM_MATH_CM4,__TARGET_FPU_VFP,__CC_ARM</Define>
               <Undefine></Undefine>
-              <IncludePath>../Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../application/cmd;../application/gimbal;../application/shoot;../bsp/can;../bsp/dwt;../bsp/spi;../bsp/usart;../bsp/log;../bsp;../modules/algorithm;../modules/can_comm;../modules/daemon;../modules/DJImotor;../modules/message_center;../modules/remote_control;../application;../Middlewares/Third_Party/SEGGER/Config;../Middlewares/Third_Party/SEGGER/RTT;../modules;../modules/imu;../modules/VisionConection;..\modules\VOFA;..\Middlewares\ST\ARM\DSP\Inc</IncludePath>
+              <IncludePath>../Inc;../Drivers/STM32F4xx_HAL_Driver/Inc;../Drivers/STM32F4xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32F4xx/Include;../Drivers/CMSIS/Include;../application/cmd;../application/gimbal;../application/shoot;../bsp/can;../bsp/dwt;../bsp/spi;../bsp/usart;../bsp/log;../bsp;../modules/algorithm;../modules/can_comm;../modules/daemon;../modules/DJImotor;../modules/message_center;../modules/remote_control;../application;../Middlewares/Third_Party/SEGGER/Config;../Middlewares/Third_Party/SEGGER/RTT;../modules;../modules/imu;../modules/VisionConection;../modules/VOFA;../Middlewares/ST/ARM/DSP/Inc;../modules/UI;../modules/referee</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -924,6 +924,16 @@
               <FileType>1</FileType>
               <FilePath>..\modules\algorithm\user_lib.c</FilePath>
             </File>
+            <File>
+              <FileName>fifo.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\algorithm\fifo.c</FilePath>
+            </File>
+            <File>
+              <FileName>fifo.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\algorithm\fifo.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -1021,6 +1031,66 @@
                 </CommonProperty>
                 <FileArmAds/>
               </FileOption>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>UI</GroupName>
+          <Files>
+            <File>
+              <FileName>ui.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\UI\ui.h</FilePath>
+            </File>
+            <File>
+              <FileName>ui_g.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\UI\ui_g.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_g.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\UI\ui_g.h</FilePath>
+            </File>
+            <File>
+              <FileName>ui_interface.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\UI\ui_interface.c</FilePath>
+            </File>
+            <File>
+              <FileName>ui_interface.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\UI\ui_interface.h</FilePath>
+            </File>
+            <File>
+              <FileName>ui_types.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\UI\ui_types.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>referee</GroupName>
+          <Files>
+            <File>
+              <FileName>protocol.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\referee\protocol.h</FilePath>
+            </File>
+            <File>
+              <FileName>referee.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\modules\referee\referee.c</FilePath>
+            </File>
+            <File>
+              <FileName>referee.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\referee\referee.h</FilePath>
+            </File>
+            <File>
+              <FileName>refereeData_v1.7.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\modules\referee\refereeData_v1.7.h</FilePath>
             </File>
           </Files>
         </Group>

@@ -11,7 +11,7 @@
  * This implementation of kalman filter can dynamically adjust dimension and
  * value of matrix H R and K according to the measurement validity under any
  * circumstance that the sampling rate of component sensors are different.
- *
+ *   b b n   
  * 因此矩阵H和R的初始化会与矩阵P A和Q有所不同。另外的，在初始化量测向量z时需要额外写
  * 入传感器量测所对应的状态与这个量测的方式，详情请见例程
  * Therefore, the initialization of matrix P, F, and Q is sometimes different

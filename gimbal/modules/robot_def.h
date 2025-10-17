@@ -7,8 +7,8 @@
 #include "ins_task.h"
 
 //GIMBAL
-#define PITCH_MAX    15.0f        //云台向上最大角度
-#define PITCH_MIN    -15.0f       //云台向下最大角度 
+#define PITCH_MAX    22.0f        //云台向上最大角度
+#define PITCH_MIN    -32.0f       //云台向下最大角度 
 #define YAW_CHASSIS_ANGLE_ECD   4458  //根据具体云台和底盘对齐时的YAW轴的电机的ECD
 #define PITCH_HORIZON_ECD       5591
 //小陀螺上下坐标系夹角计算
@@ -20,27 +20,30 @@
 //SHOOT
 #define FSI6_V_DEAD_limit  200     //V1和V2软件死区限制，预防FSI6旋钮跑飞
  //执行PART
-#define LOADEMOTOR_JSB     180     //减速比（电机加拨盘设计[后者问问机械]）
+#define LOADEMOTOR_JSB     5.0f     //减速比（电机加拨盘设计[后者问问机械]）
 #define NUM_PER_CIRCLE     10      //拨盘一圈弹丸数量
 #define SHOOT_Speed_uint   1910.0f   //1m/s线速度对应的W角加速度  ( 1/0.06 ) * 360.0
-#define LOADER_uint        36.0f    //拨一个弹丸需要转的角度(注意loader电机的减速比)
-#define LOADER_CHECK_Flag  LOADER_uint/2    //(LOADER_uint/2)
+#define LOADER_uint        6480.0f //拨一个弹丸需要转的角度(注意loader电机的减速比)   36.0f * LOADEMOTOR_JSB 
+#define LOADER_CHECK_Flag  LOADER_uint /2   //(LOADER_uint/2)
  //卡弹处理PART
-#define LOADER_STUCK_SPEED 360.0f    //电机速度1rpm    
-#define SHOOT_WORK_PROQ    200      //电机200HZ 
+#define LOADER_STUCK_SPEED 1.0f    //电机速度1rpm    
+#define SHOOT_WORK_PROQ    500      //电机500HZ 
 #define SHOOT_STUCK_TINE_MAX  (500/1000) * SHOOT_WORK_PROQ  //loader电机堵转时间判断卡弹  (500ms/1000ms)*1s运行的次数
  //热量限制PART
-#define SHOOT_PREQ_MAX     18       //射频最大值     
+#define SHOOT_PREQ_MAX     30       //射频最大值     
 #define SHOOT_HEAET_LIMIT  20.0f       //热量阈值，小于这个值直接进入等待 （计算 20 = 2 * 10即2发小弹丸）   
  //shoot              
-#define SHOOT_Refeer_Enable  0
+#define SHOOT_Refeer_Enable  1
 
 //CHASSIS
-#define CENTER_GIMBAL_OFFSET_X 0.0f   //云台中心偏移x轴
-#define CENTER_GIMBAL_OFFSET_Y 0.0f   //云台中心偏移y轴
 #define RADIUS_WHEEL 60.0f            //轮子半径,单位mm   
 #define REDUCTION_WHEEL 19.0f         //轮子减速比
 #define R        0.3f               //半径  m
+ //RC_chassis 
+#define SPEED_X  6.0f         //vx速度
+#define SPEED_Y  6.0f         //vy速度
+
+
 
 #pragma pack(1) 
 //机器人状态
@@ -104,7 +107,7 @@ typedef enum
 // shoot_speed(need to pack to master_process.h)
 typedef enum
 {  //    m/s
- BULLET_SPEED_NONE = 0 ,
+ BULLET_SPEED_NONE = 1 ,
  BULLET_SPEED1 = 20   ,
  BULLET_SPEED2 = 24 
 }Blluet_Speed_e;
@@ -203,6 +206,9 @@ typedef struct
 //float chassis_vx;          //底盘前进速度,单位mm/s
 //float chassis_vy;          //底盘横向速度,单位mm/s
 //float chassis_wz;          //底盘角速度,单位rad/s
+
+
+
 //shoot
 uint16_t referee_shoot_heart_now ; //裁判系统传入的当前热量
 uint16_t referee_shoot_heart_max ; //裁判系统传入的最大热量

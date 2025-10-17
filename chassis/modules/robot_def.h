@@ -4,8 +4,6 @@
 *@ 此部分云台底盘都使用
 */
 #include "stdint.h"  
-
-
 //GIMBAL
 #define PITCH_MAX    15.0f        //云台向上最大角度
 #define PITCH_MIN    -15.0f       //云台向下最大角度 

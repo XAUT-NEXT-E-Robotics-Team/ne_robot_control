@@ -41,9 +41,9 @@ void ShootInit()
         .Kp = 3.0f ,
         .Ki = 0.05f ,
         .Kd = 0.0f ,
-        .IntegralLimit = .0f ,
+        .IntegralLimit = 500.0f ,
         .MaxOut = 16000.0f ,
-        .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_Derivative_On_Measurement),
+        .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter),
     },
    },
    .controller_setting_init_config = {
@@ -56,10 +56,11 @@ void ShootInit()
   };
  //seting friction_motor
 frictionmotor_config.can_init_config.tx_id = 2 ;
+frictionmotor_config.controller_setting_init_config.motor_reverse_flag = MOTOR_DIRECTION_REVERSE ;  //反转	
 frileftmotor = DJIMotorInit(&frictionmotor_config);
 
 frictionmotor_config.can_init_config.tx_id = 1 ;
-frictionmotor_config.controller_setting_init_config.motor_reverse_flag = MOTOR_DIRECTION_REVERSE ;  //反转
+frictionmotor_config.controller_setting_init_config.motor_reverse_flag = MOTOR_DIRECTION_NORMAL ;  //反转
 frirightmotor = DJIMotorInit(&frictionmotor_config);  
   
   //loadermotor
@@ -70,22 +71,21 @@ frirightmotor = DJIMotorInit(&frictionmotor_config);
     },                                //seting can inital
     .controller_param_init_config = {
         .speed_PID = {
-            .Kp = 10.0f ,
-            .Ki = 0.000f ,
+            .Kp = 5.0f ,
+            .Ki = 0.02f ,
             .Kd = 0.0f ,
             .IntegralLimit = 0.0f ,
             .MaxOut = 16000.0f ,
-            .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_Derivative_On_Measurement),
+            .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter),
         },
         .angle_PID = {
-            .Kp = 1.0f ,
-            .Ki = 0.00f ,
+            .Kp = 5.0f ,
+            .Ki = 1.0f ,
             .Kd = 0.0f ,
-            .IntegralLimit = 0.0f ,
-            .MaxOut = 5.0f ,
-            .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_Derivative_On_Measurement),
+            .IntegralLimit = 100.0f ,
+            .MaxOut = 5000.0f ,
+            .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter),
         },    
-			
     },
     .controller_setting_init_config = { //loadermotor use angle loop 
         .speed_feedback_source = MOTOR_FEED ,
@@ -96,19 +96,16 @@ frirightmotor = DJIMotorInit(&frictionmotor_config);
         .close_loop_type = (Closeloop_Type_e)(ANGLE_LOOP | SPEED_LOOP) } ,
     .motor_type = M3508 };              //seting motor type
 	
-    loadermotor_config.controller_param_init_config.other_angle_feedback_ptr = &loadermotor->measure.angle_single_round ;
-
     loadermotor = DJIMotorInit(&loadermotor_config);    //seting loadermotor
 
+  
 //finish publisher register and subscriber register
 shoot_sub = SubRegister("shoot_cmd",sizeof(Shoot_Ctrol_Cmd_s));
 //shoot_pub = PubRegister("shootfeedback",sizeof());   //shoot部分没有其他要传回来的了，可以直接在keil中查出对应的电机状态
-
 //初始化发射机构逻辑结构体
-  shoot_logic_handle.loader_position = 0.0f ;
   shoot_logic_handle.shoot_count = 0 ;
   shoot_logic_handle.stuck_time_count = 0 ;
-
+  shoot_logic_handle.shoot_state = shoot_set;
 }
 
 
@@ -146,12 +143,13 @@ float absf( float num )
  * @brief 检查位置是否转到位
  * 
 */
-uint8_t Loader_check_stuck( DJIMotorInstance* motor , float loader_position )
+float  Loader_check_stuck( DJIMotorInstance* motor , float loader_position )
 {
  static float err = 0.0f ;
-  err =  absf( ( motor->measure.ecd * RALL_TO_ANGLE ) - loader_position ) ;
- if( err < 180.0f )  return err ;
- else return (360.0f - err) ;
+  err =  absf( ( motor->measure.total_angle ) - loader_position ) ;
+ return err ;
+ //if( err < 180.0f )  return err ;
+ //else return (360.0f - err) ;
 }
 
 /**
@@ -174,7 +172,6 @@ uint8_t Shoot_Heart_Limit( float max , float now )
  * @brief 发射执行函数
  * @param shoot 发射逻辑控制结构体
 */
-
 void ShootRun( Shoot_logic_handle_s *shoot )
 {
  switch( shoot->shooter_process )
@@ -184,7 +181,8 @@ void ShootRun( Shoot_logic_handle_s *shoot )
     DJIMotorEnable(frirightmotor);
     DJIMotorStop(loadermotor);
     DJIMotorSetRef(frileftmotor, 0.0f );
-    DJIMotorSetRef(frirightmotor, 0.0f );   
+    DJIMotorSetRef(frirightmotor, 0.0f );
+    shoot->loader_position =  loadermotor->measure.total_angle ;      
    break;
   case PROCESS_HOLD :
     DJIMotorEnable(frileftmotor);
@@ -193,6 +191,7 @@ void ShootRun( Shoot_logic_handle_s *shoot )
     //seting shoot speed
     DJIMotorSetRef(frileftmotor,shoot->Bllute_Speed * SHOOT_Speed_uint);
     DJIMotorSetRef(frirightmotor,shoot->Bllute_Speed * SHOOT_Speed_uint);
+	  //DJIMotorSetRef(loadermotor , shoot->loader_position + LOADER_uint ); 
     DJIMotorSetRef(loadermotor , shoot->loader_position ); //拨弹有力stop
     break;
   case PROCESS_FIR :
@@ -202,7 +201,7 @@ void ShootRun( Shoot_logic_handle_s *shoot )
 
     DJIMotorSetRef(frileftmotor,shoot->Bllute_Speed * SHOOT_Speed_uint );
     DJIMotorSetRef(frirightmotor,shoot->Bllute_Speed * SHOOT_Speed_uint);
-    DJIMotorSetRef(loadermotor , Loader_zero_handle(shoot->loader_position + LOADER_uint) );      
+    DJIMotorSetRef(loadermotor , (float)(shoot->loader_position + LOADER_uint) );   
     shoot->shoot_state = shoot_set ;
     break;
   case PROCESS_STUCK :
@@ -212,7 +211,7 @@ void ShootRun( Shoot_logic_handle_s *shoot )
 
     DJIMotorSetRef(frileftmotor,shoot->Bllute_Speed * SHOOT_Speed_uint);
     DJIMotorSetRef(frirightmotor,shoot->Bllute_Speed * SHOOT_Speed_uint);
-    DJIMotorSetRef(loadermotor , Loader_zero_handle( shoot->loader_position - LOADER_uint) ); 
+    DJIMotorSetRef(loadermotor , (float)(shoot->loader_position - LOADER_uint) ); 
     shoot->shoot_state = shoot_set ;
     break;
   default :
@@ -231,19 +230,20 @@ void ShootManage( Shoot_logic_handle_s *shoot )
     if( Loader_check_stuck( loadermotor , shoot->loader_position ) < LOADER_CHECK_Flag )
     { //在发发射模式下，判断位置没转到位                                            
       shoot->shoot_state = shoot_reset ;      //置位，已经发射
-      shoot->loader_position = loadermotor->measure.ecd * RALL_TO_ANGLE ; //记录当前拨弹电机
+      shoot->loader_position = loadermotor->motor_controller.angle_PID.Ref ; //记录当前拨弹电机
       shoot->shooter_process = PROCESS_HOLD ;  //hold_mode
       shoot->stuck_time_count = 0 ;     //卡弹时间记0
+
     }
     else //没有转到位置   
       //判断电机的转速是否低于阈值
-      if(  loadermotor->measure.speed_aps  
+      if(  loadermotor->measure.speed_rpm  
                          < LOADER_STUCK_SPEED ) {
          shoot->stuck_time_count ++ ;}
 
       //stuck_time_count时间超过0.5s的时候 ，认为已经卡弹了
     if( shoot->stuck_time_count > Round_half_up( SHOOT_STUCK_TINE_MAX ) )
-      {
+      {         
         shoot->stuck_time_count = 0 ; //计数清0
         shoot->shooter_process = PROCESS_STUCK ; //进入卡单处理
       }
@@ -254,17 +254,17 @@ void ShootManage( Shoot_logic_handle_s *shoot )
   {
     if( Loader_check_stuck( loadermotor, shoot->loader_position ) < LOADER_CHECK_Flag )
     {//如果处理好了
-       shoot->shoot_state = shoot_reset ;  //重新置位    
+       shoot->shoot_state = shoot_reset ;  //重新置位   
+       shoot->stuck_time_count = 0 ; 
        shoot->shooter_process = PROCESS_HOLD; //切换回HOLD模式
     }
     else { //如果没到位
        shoot->stuck_time_count ++ ;
-       shoot->shooter_process = PROCESS_STUCK ; 
+      // shoot->shooter_process = PROCESS_STUCK ; 
        if( shoot->stuck_time_count > Round_half_up( SHOOT_STUCK_TINE_MAX ) )
        {//强制认为处理完成
         shoot->stuck_time_count = 0 ;
         shoot->shooter_process = PROCESS_HOLD ;
-        shoot->shoot_state =shoot_reset ;
        }
     }
   }

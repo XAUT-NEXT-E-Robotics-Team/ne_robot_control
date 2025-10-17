@@ -2,7 +2,7 @@
  * @file shoot.c
  * @author cherishQA
  * @brief 
- * @version 0.1
+ * @version 0.2
  * @date 2025-07-9
  * 
  * @copyright Copyright (c) 2025
@@ -16,6 +16,7 @@
 #include "ins_task.h"         //姿态解算
 #include "vofa.h"     
 #include "usart.h"
+#include "Vision_Conection.h"
 
 attitude_t *gimba_IMU_date ;  //云台IMU数据
 
@@ -31,7 +32,8 @@ Gimbal_Upload_Date_s gimbal_feedback_date;      //define gimbal_update struct ( 
  {
    //初始化IMU
    gimba_IMU_date = INS_Init(); //IMU初始化，获取姿态数据指针赋值给yaw电机
-  
+   //初始化
+//   Vision_ConectINIT( );
    //YAW
    Motor_Init_Config_s yaw_config = {
        .can_init_config = {
@@ -40,20 +42,20 @@ Gimbal_Upload_Date_s gimbal_feedback_date;      //define gimbal_update struct ( 
       },
       .controller_param_init_config = {
       .angle_PID = {
-        .Kp = 1.5f,
-        .Ki = 0.1f,
-        .Kd = 0.0f,
-        .IntegralLimit = 0.1f,  //积分限幅
-        .MaxOut = 6.0f ,        //输出限幅                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+        .Kp = 1.2f,
+        .Ki = 0.0f,
+        .Kd = 0.0035f,
+        .IntegralLimit = 0.0f,  //积分限幅
+        .MaxOut = 5.0f ,        //输出限幅                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
         .DeadBand = 0.0 ,       //死区
         .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter), //梯形积分|积分限幅|微分先行
       },
       .speed_PID = {
-        .Kp = -1500.0f,
-        .Ki = 0.0f,
-        .Kd = -0.01f,
-        .IntegralLimit = 0.0f,  //
-        .MaxOut = 15000.0f,
+        .Kp = -7000.0f,
+        .Ki = -7.0f,
+        .Kd = 0.0f,
+        .IntegralLimit = 2000.0f,  //
+        .MaxOut = 16000.0f,
         .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter), //梯形积分|积分限幅|微分先行
       },
 			.other_angle_feedback_ptr = &gimba_IMU_date->YawTotalAngle, //PID参考值，也称实际反馈的值
@@ -76,19 +78,19 @@ Gimbal_Upload_Date_s gimbal_feedback_date;      //define gimbal_update struct ( 
        },
        .controller_param_init_config ={
         .angle_PID = {
-          .Kp = 1.0f , 
+          .Kp = 1.2f , 
           .Ki = 0.00f ,
-          .Kd = 0.05f ,
+          .Kd = 0.002f ,
           .IntegralLimit = 0.00f ,
-          .MaxOut = 8.0f ,
+          .MaxOut = 5.0f ,
           .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter), //梯形积分|微分先行
         },
         .speed_PID = {
-          .Kp = 1000.0f ,
-          .Ki = 0.0f ,
-          .Kd = 10.0f ,
-          .IntegralLimit = 0.0f ,
-          .MaxOut = 15000.0f ,
+          .Kp = -3000.0f ,
+          .Ki = -10.0f ,
+          .Kd = 0.0f ,
+          .IntegralLimit = 2000.0f ,
+          .MaxOut = 16000.0f ,
           .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral|PID_Integral_Limit|PID_DerivativeFilter), //梯形积分|微分先行
         },
        //其他的反馈值     
@@ -101,7 +103,7 @@ Gimbal_Upload_Date_s gimbal_feedback_date;      //define gimbal_update struct ( 
         .speed_feedback_source = OTHER_FEED ,
         .outer_loop_type = ANGLE_LOOP ,
         .close_loop_type = (Closeloop_Type_e)(ANGLE_LOOP | SPEED_LOOP) ,
-        .motor_reverse_flag = MOTOR_DIRECTION_NORMAL ,
+        .motor_reverse_flag = MOTOR_DIRECTION_REVERSE ,
        },
        .motor_type = GM6020 }; 
       //DJI_motor
@@ -125,18 +127,20 @@ void GimbalTask()
   case  GIMBAL_STOP  :
     DJIMotorStop(MOTOR_YAW);
     DJIMotorStop(MOTOR_PITCH);
+    MOTOR_YAW->motor_controller.speed_PID.Output = 0.0f ;
+    MOTOR_PITCH->motor_controller.speed_PID.Output =0.0f ;
     break;
      //云台跟随底盘模式
   case GIMBAL_GYRO_MODE :             //   GIMBAL_GYRO_MODE :
     DJIMotorEnable(MOTOR_YAW);        //enable YAW and PITCH
     DJIMotorEnable(MOTOR_PITCH);
     //这里是更改PID的测量值，不需要更换来源了
-    DJIMotorChangeFeed(MOTOR_YAW,ANGLE_LOOP,OTHER_FEED);   //change feedback frome
-    DJIMotorChangeFeed(MOTOR_YAW,SPEED_LOOP,OTHER_FEED);
-    DJIMotorChangeFeed(MOTOR_PITCH,ANGLE_LOOP,OTHER_FEED);
-    DJIMotorChangeFeed(MOTOR_PITCH,SPEED_LOOP,OTHER_FEED);
+//    DJIMotorChangeFeed(MOTOR_YAW,ANGLE_LOOP,OTHER_FEED);   //change feedback frome
+//    DJIMotorChangeFeed(MOTOR_YAW,SPEED_LOOP,OTHER_FEED);
+//    DJIMotorChangeFeed(MOTOR_PITCH,ANGLE_LOOP,OTHER_FEED);
+//    DJIMotorChangeFeed(MOTOR_PITCH,SPEED_LOOP,OTHER_FEED);
     DJIMotorSetRef(MOTOR_YAW,gimbal_cmd_recv.yaw);         //seting djimotor 
-    //DJIMotorSetRef(MOTOR_PITCH,gimbal_cmd_recv.pitch);
+    DJIMotorSetRef(MOTOR_PITCH,gimbal_cmd_recv.pitch);
     break;  
   default:
     break;

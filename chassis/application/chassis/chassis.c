@@ -63,11 +63,11 @@ void ChassisInit()
       .controller_param_init_config = {
           .speed_PID = {
               .Kp = 5.0f, 
-              .Kd = 0.01f,
+              .Kd = 0.005f,
               .Ki = 0.0f,
               .IntegralLimit = 0.0f,
               .Improve = (PID_Improvement_e)(PID_Trapezoid_Intergral | PID_Integral_Limit | PID_DerivativeFilter ),
-              .MaxOut = 16000.0f,
+              .MaxOut = 15000.0f,
           },
       },
       .controller_setting_init_config = {
@@ -153,6 +153,10 @@ void ChassisTask()
     DJIMotorStop(MOTOR2);
     DJIMotorStop(MOTOR3);
     DJIMotorStop(MOTOR4);
+		MOTOR1->motor_controller.speed_PID.Output = 0.0f ;
+		MOTOR2->motor_controller.speed_PID.Output = 0.0f ;
+		MOTOR3->motor_controller.speed_PID.Output = 0.0f ;
+		MOTOR4->motor_controller.speed_PID.Output = 0.0f ;
   }
   else
   { // WORK_MODE
@@ -165,7 +169,7 @@ void ChassisTask()
   switch (chassis_cmd_recv.chassis_mode)
   {
 		case CHASSIS_UNFOLLOW:   // 不跟随
-    chassis_cmd_recv.WZ = 0; // 角速度
+    chassis_vw = 0; // 角速度
     break;
   case CHASSIS_FOLLOW:       // 跟随
     chassis_vw = chassis_cmd_recv.WZ; // 角速度

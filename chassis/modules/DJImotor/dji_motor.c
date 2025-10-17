@@ -288,11 +288,11 @@ void DJIMotorControl()
 
         if (motor_setting->feedback_reverse_flag == FEEDBACK_DIRECTION_REVERSE)
             pid_ref *= -1;
-				//功率限制
-			  //powerlimit_LVP_HK_pro( motor, 50.0f);
+		//功率限制
+		//powerlimit_LVP_HK_pro( motor, 50.0f);
         // 获取最终输出
         //set = (int16_t)pid_ref;
-				set =	powerlimit_LVP_HK_pro( motor, 50.0f);
+				set =	powerlimit_LVP_HK_pro( motor, 150.0f);
 
         // 分组填入发送数据
         group = motor->sender_group;

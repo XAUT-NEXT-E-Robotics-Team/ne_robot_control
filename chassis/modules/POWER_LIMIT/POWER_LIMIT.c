@@ -20,7 +20,7 @@ float powerlimit_LVP_HK_pro(DJIMotorInstance * motor , float power ) {
   float constant = 4.081f;                                   //静态损耗(需要测静态损耗)
 
 
-  spd_err =  absf( motor->motor_controller.speed_PID.Ref/10.0f - motor->measure.speed_rpm ); // ->target - motor->realSpeedF
+  spd_err =  abs( motor->motor_controller.speed_PID.Ref/10.0f - motor->measure.speed_rpm ); // ->target - motor->realSpeedF
 
   float toque_coefficient = 1.99688994e-6f;  // (20/16384)*(0.3)*(187/3591)/9.55
   float a = 1.23e-07;                        // k1

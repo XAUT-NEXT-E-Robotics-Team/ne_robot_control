@@ -2,7 +2,7 @@
 #define Slop_Plan_H 
 #include "main.h"
 
-#define  K_Reserve  0.70710678f  // 二分之根号二
+#define   K_Reserve  0.70710678f  // 二分之根号二
 #define   Rad_to_v  0.0314f         // (2 * 3.14 * R /60)    
 
 typedef struct {
